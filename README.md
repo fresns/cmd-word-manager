@@ -1,4 +1,4 @@
-<p align="center"><a href="https://fresns.org" target="_blank"><img src="https://assets.fresns.com/images/logos/fresns.png" width="300"></a></p>
+<p align="center"><a href="https://fresns.org" target="_blank"><img src="https://assets.fresns.org/images/logos/fresns.png" width="300"></a></p>
 
 <p align="center">
 <img src="https://img.shields.io/badge/PHP-%5E8.0-blueviolet" alt="PHP">
@@ -18,7 +18,7 @@ Fresns is an Apache-2.0-licensed open source project with its ongoing developmen
 
 ## Install
 
-To install through Composer, by run the following command:
+To install through Composer, run the following command:
 
 ```bash
 composer require fresns/cmd-word-manager
@@ -28,26 +28,39 @@ composer require fresns/cmd-word-manager
 
 ### Create cmd word service providers
 
-```php
-// Generate cmd word providers: /app/Providers/CmdWordServiceProvider.php
-php artisan make:cmd-word-provider
+```bash
+# Generate cmd word provider: /app/Providers/CmdWordServiceProvider.php
+php artisan make:cmdword-provider FooBar
 ```
 
-```php
-// Generate a cmd word provider for the specified name or directory
-php artisan make:cmd-word-provider [Name] [--path Name]
+```bash
+# Generate a cmd word provider for the specified name or directory
+php artisan make:cmdword-provider {fskey} {name?} {--path=}
 
-php artisan make:cmd-word-provider FooBar --path Demo
-// path directory: /demo/FooBar/Providers/CmdWordServiceProvider.php
+# path directory: /demo/FooBar/Providers/CmdWordServiceProvider.php
+php artisan make:cmdword-provider FooBar --path=Demo
 ```
 
 ### Registered service providers
 
-In the `providers` key value of the `/config/app.php` file, add the generated command word service provider.
+Add the generated command word service provider.
 
 - `App\Providers\CmdWordServiceProvider::class`
 - or
-- `Demo/FooBar/Providers/CmdWordServiceProvider::class`
+- `Demo\FooBar\Providers\CmdWordServiceProvider::class`
+
+Laravel 11 and later: `/bootstrap/providers.php`
+
+```php
+<?php
+
+return [
+    App\Providers\AppServiceProvider::class,
+    App\Providers\CmdWordServiceProvider::class,
+];
+```
+
+Laravel 9 and 10: the `providers` key value of the `/config/app.php` file
 
 ```php
 <?php
@@ -71,13 +84,17 @@ In the properties of the command word provider file `/app/Providers/CmdWordServi
 
 namespace App\Providers;
 
+use Fresns\CmdWordManager\Contracts\CmdWordProviderContract;
+use Fresns\CmdWordManager\Traits\CmdWordProviderTrait;
+use Illuminate\Support\ServiceProvider;
 use Plugins\BarBaz\Models\TestModel;
 use Plugins\BarBaz\Services\AWordService;
 use Plugins\BarBaz\Services\BWordService;
 
-class CmdWordServiceProvider extends ServiceProvider implements \Fresns\CmdWordManager\Contracts\CmdWordProviderContract
+class CmdWordServiceProvider extends ServiceProvider implements CmdWordProviderContract
 {
-    <...>
+    use CmdWordProviderTrait;
+
     protected $fsKeyName = 'FooBar';
 
     protected $cmdWordsMap = [
@@ -85,7 +102,11 @@ class CmdWordServiceProvider extends ServiceProvider implements \Fresns\CmdWordM
         ['word' => 'staticTest', 'provider' => [BWordService::class, 'handleStaticTest']],
         ['word' => 'modelTest', 'provider' => [TestModel::class, 'handleModelTest']],
     ];
-    <...>
+
+    public function register(): void
+    {
+        $this->registerCmdWordProvider();
+    }
 }
 ```
 
@@ -96,7 +117,7 @@ class CmdWordServiceProvider extends ServiceProvider implements \Fresns\CmdWordM
 | Name | Description |
 | --- | --- |
 | `\FresnsCmdWord` | Cmd Word Facades |
-| `FresnsEmail` | Requesting Object `fskey`, Leaving blank or filling in `Fresns` means that the main program handles the request |
+| `FresnsEmail` | Requesting Object `fskey`, Not passing it (`plugin()`) or filling in `Fresns` means that the main program handles the request |
 | `sendEmail` | Command word |
 | `$wordBody` | Parameter list of command word parameters |
 
@@ -193,8 +214,8 @@ $fresnsResp->getMessage(); // Get only the message
 $fresnsResp->getData(); // Get only the full amount of data
 $fresnsResp->getData('user.nickname'); // Get only the parameters specified in data, for example: data.user.nickname
 
-$fresnsResp->isSuccessResponse(); // Determine if the request is true
-$fresnsResp->isErrorResponse(); // Determine if the request is false
+$fresnsResp->isSuccessResponse(); // Whether the request is successful, code is 0
+$fresnsResp->isErrorResponse(); // Whether the request failed, code is not 0
 
 $fresnsResp->getErrorResponse(); // Internal use returns raw data, API calls return JSON.
 ```
@@ -203,8 +224,8 @@ $fresnsResp->getErrorResponse(); // Internal use returns raw data, API calls ret
 
 You can contribute in one of three ways:
 
-1. File bug reports using the [issue tracker](https://github.com/fresns/command-word/issues).
-2. Answer questions or fix bugs on the [issue tracker](https://github.com/fresns/command-word/issues).
+1. File bug reports using the [issue tracker](https://github.com/fresns/cmd-word-manager/issues).
+2. Answer questions or fix bugs on the [issue tracker](https://github.com/fresns/cmd-word-manager/issues).
 3. Contribute new features or update the wiki.
 
 *The code contribution process is not very formal. You just need to make sure that you follow the PSR-0, PSR-1, and PSR-2 coding guidelines. Any new code contributions must be accompanied by unit tests where applicable.*
