@@ -83,7 +83,7 @@ class MakeCmdWordProviderCommand extends GeneratorCommand
         $path = Str::studly($path);
 
         if (! $path) {
-            return app_path('Providers');
+            return $this->laravel->getNamespace();
         }
 
         $path = $path.'\\'.Str::studly($this->argument('fskey')).'\\';

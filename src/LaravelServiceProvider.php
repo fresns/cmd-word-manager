@@ -28,7 +28,7 @@ class LaravelServiceProvider extends \Illuminate\Support\ServiceProvider
         //
     }
 
-    public function providers()
+    public function provides()
     {
         return [FresnsCmdWord::class, 'fresns.cmd-word-manager'];
     }

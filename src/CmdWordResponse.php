@@ -8,6 +8,7 @@
 
 namespace Fresns\CmdWordManager;
 
+use Fresns\CmdWordManager\Exceptions\Constants\ExceptionConstant;
 use Fresns\CmdWordManager\Exceptions\ResponseException;
 use Illuminate\Support\Arr;
 
@@ -41,13 +42,13 @@ class CmdWordResponse
     //get json message
     public function getMessage(): string
     {
-        return $this->getOrigin('message');
+        return (string) $this->getOrigin('message');
     }
 
     //get json data(all)
     public function getData(?string $segment = null, $default = null)
     {
-        $key = $segment ? "data.$segment" : 'data';
+        $key = is_null($segment) || $segment === '' ? 'data' : "data.$segment";
 
         return Arr::get($this->toArray(), $key, $default);
     }
@@ -67,7 +68,7 @@ class CmdWordResponse
     //Determine if the request is true
     public function isSuccessResponse(): bool
     {
-        return $this->getCode() == 0;
+        return $this->getCode() === 0;
     }
 
     //Determine if the request is false
@@ -80,7 +81,7 @@ class CmdWordResponse
     public function getErrorResponse()
     {
         if (request()->wantsJson()) {
-            throw new ResponseException($this->getMessage(), $this->getCode());
+            throw new ResponseException($this->getMessage(), $this->getCode() ?? ExceptionConstant::WORD_UNKNOWN_ERROR);
         }
 
         return $this->toArray();

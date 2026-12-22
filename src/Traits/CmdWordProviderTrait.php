@@ -12,6 +12,7 @@ use Fresns\CmdWordManager\CmdWord;
 use Fresns\CmdWordManager\Exceptions\Constants\ExceptionConstant;
 use Fresns\CmdWordManager\Exceptions\FresnsCmdWordException;
 use Fresns\CmdWordManager\FresnsCmdWord;
+use Illuminate\Support\ServiceProvider;
 
 trait CmdWordProviderTrait
 {
@@ -20,8 +21,13 @@ trait CmdWordProviderTrait
     /** @var CmdWord[] */
     protected array $cmdWords = [];
 
-    public function __construct()
+    public function __construct($app = null)
     {
+        // Keep $this->app available in the service provider
+        if ($this instanceof ServiceProvider) {
+            parent::__construct($app ?? app());
+        }
+
         $this->registerCmdWord();
     }
 
@@ -66,14 +72,14 @@ trait CmdWordProviderTrait
 
     public function all(): array
     {
-        return  $this->cmdWords;
+        return $this->cmdWords;
     }
 
     public function add(CmdWord $cmdWord): static
     {
         $this->cmdWords[$cmdWord->getName()] = $cmdWord;
 
-        return  $this;
+        return $this;
     }
 
     public function remove(string $cmdWordName): static

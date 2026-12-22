@@ -19,11 +19,8 @@ class CmdWord
 
     protected $handleProvider;
 
-    private string $forwardCallType = CmdWord::FORWARD_CALL_TYPE_NEW;
-
     public function __construct(protected string $name, protected array $provider, protected string $fskey)
     {
-        $this->handleProvider = $this->getHandleProvider();
     }
 
     /**
@@ -36,7 +33,7 @@ class CmdWord
     }
 
     /**
-     * XxxService::CMD_XXX_CMD.
+     * The fskey of the plugin that provides the command word.
      *
      * @return string
      */
@@ -65,27 +62,21 @@ class CmdWord
         return $this->provider;
     }
 
+    /**
+     * The handler is only resolved when the command word is called, not when it is registered.
+     * At registration time, the services the handler depends on may not be available yet.
+     */
     public function getHandleProvider()
     {
-        $handleProvider = [$this->getHandleClassName(), $this->getHandleMethod()];
-
-        if (is_callable($handleProvider)) {
-            $this->forwardCallType = self::FORWARD_CALL_TYPE_STATIC;
-
-            return $handleProvider;
+        if ($this->handleProvider) {
+            return $this->handleProvider;
         }
 
-        $this->forwardCallType = self::FORWARD_CALL_TYPE_NEW;
+        $className = $this->getHandleClassName();
 
-        [$className, $methodName] = $handleProvider;
+        $handler = $this->getForwardCallType() === self::FORWARD_CALL_TYPE_STATIC ? $className : app($className);
 
-        if (interface_exists(\Illuminate\Foundation\Application::class)) {
-            $handleProvider = [app($className), $methodName];
-        } else {
-            $handleProvider = [new $className, $methodName];
-        }
-
-        return $handleProvider;
+        return $this->handleProvider = [$handler, $this->getHandleMethod()];
     }
 
     /**
@@ -108,21 +99,23 @@ class CmdWord
         return Str::camel($methodName);
     }
 
-    public function getHandleClass(): object
+    public function getHandleClass(): object|string
     {
         [$class, $methodName] = $this->getHandleProvider();
 
         return $class;
     }
 
-    public function getForwardCallType()
+    public function getForwardCallType(): string
     {
-        return $this->forwardCallType;
+        return is_callable([$this->getHandleClassName(), $this->getHandleMethod()])
+            ? self::FORWARD_CALL_TYPE_STATIC
+            : self::FORWARD_CALL_TYPE_NEW;
     }
 
     public function isCallable(): bool
     {
-        return is_callable($this->handleProvider);
+        return class_exists($this->getHandleClassName()) && is_callable($this->getHandleProvider());
     }
 
     public function handle($args = null)
@@ -130,25 +123,25 @@ class CmdWord
         $args = (array) ($args ?? []);
 
         try {
-            $response = call_user_func_array($this->handleProvider, $args);
+            $response = call_user_func_array($this->getHandleProvider(), $args);
+        } catch (ResponseException $e) {
+            return $this->makeErrorResponse(ExceptionConstant::CMD_WORD_PARAM_ERROR, $e);
+        }
 
-            // Command word no response result
-            $response ?? ExceptionConstant::getHandleClassByCode(ExceptionConstant::CMD_WORD_RESP_ERROR)::throw($this->getErrorMessage("The cmd word {$this->getName()} execution failed."));
+        // Command word no response result
+        if (is_null($response)) {
+            ExceptionConstant::getHandleClassByCode(ExceptionConstant::CMD_WORD_RESP_ERROR)::throw("The cmd word {$this->getName()} did not return a result.");
+        }
 
-            if (! is_array($response)) {
-                return $response;
-            }
+        if (! is_array($response)) {
+            return $response;
+        }
 
-            // Verify that the response information meets the specification
+        // Verify that the response information meets the specification
+        try {
             $responseDTO = CmdWordResponseDTO::make($response);
         } catch (ResponseException $e) {
-            return CmdWordResponse::make([
-                'code' => ExceptionConstant::CMD_WORD_PARAM_ERROR,
-                'message' => $this->getErrorMessage(ExceptionConstant::getErrorDescriptionByCode(ExceptionConstant::CMD_WORD_PARAM_ERROR), $e),
-                'data' => [
-                    $e->getMessage(),
-                ],
-            ]);
+            return $this->makeErrorResponse(ExceptionConstant::CMD_WORD_RESULT_ERROR, $e);
         }
 
         return CmdWordResponse::make([
@@ -160,8 +153,17 @@ class CmdWord
 
     public function getErrorMessage($message, $exception = null)
     {
-        $provider = $this->getProvider();
-
         return sprintf('[%s][%s]: %s, reason: %s', $this->getFskey(), $this->getName(), $message, $exception?->getMessage());
+    }
+
+    protected function makeErrorResponse(int $code, \Throwable $exception): CmdWordResponse
+    {
+        return CmdWordResponse::make([
+            'code' => $code,
+            'message' => $this->getErrorMessage(ExceptionConstant::getErrorDescriptionByCode($code), $exception),
+            'data' => [
+                $exception->getMessage(),
+            ],
+        ]);
     }
 }

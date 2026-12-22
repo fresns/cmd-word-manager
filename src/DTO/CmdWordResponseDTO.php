@@ -15,9 +15,9 @@ class CmdWordResponseDTO extends DTO
     public function rules(): array
     {
         return [
-            'code' => 'required',
-            'message' => 'required',
-            'data' => 'nullable',
+            'code' => ['required', 'integer'],
+            'message' => ['present', 'nullable'], // an empty message must not hide the original code
+            'data' => ['nullable'],
         ];
     }
 }

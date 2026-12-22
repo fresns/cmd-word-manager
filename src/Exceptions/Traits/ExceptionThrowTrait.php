@@ -10,6 +10,8 @@ namespace Fresns\CmdWordManager\Exceptions\Traits;
 
 trait ExceptionThrowTrait
 {
+    protected $fskey = null;
+
     public static function throw(?string $message = '', string|int|null $fskey = null)
     {
         $code = 0;
@@ -18,7 +20,7 @@ trait ExceptionThrowTrait
             $fskey = null;
         }
 
-        $instance = new static($message, $code);
+        $instance = new static($message ?? '', $code);
 
         if (is_string($fskey)) {
             $instance->setFskey($fskey);

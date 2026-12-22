@@ -8,11 +8,13 @@
 
 namespace Fresns\CmdWordManager\Contracts;
 
+use Fresns\CmdWordManager\CmdWordResponse;
+
 interface CmdWordManagerContract
 {
     public static function make(): static;
 
-    public static function plugin($fskey = null): CmdWordProviderContract;
+    public static function plugin($fskey = null): CmdWordProviderContract|CmdWordResponse;
 
     public function addCmdWordProvider(CmdWordProviderContract $cmdWordProvider);
 

@@ -8,7 +8,7 @@
 
 namespace Fresns\CmdWordManager;
 
-class FresnsCmdWord
+class FresnsCmdWord implements Contracts\CmdWordManagerContract
 {
     use Traits\CmdWordManagerTrait;
 }
